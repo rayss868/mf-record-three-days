@@ -18,7 +18,7 @@ function readEntry(p: string): string {
   } catch {
     throw new Error(`entry.txt missing at ${p}`);
   }
-  const text = raw.replace(/\n$/, '');
+  const text = raw.replace(/\r\n/g, '\n').replace(/\n$/, '');
   if (text.trim().length === 0) {
     throw new Error('entry.txt is empty or whitespace only');
   }
@@ -32,7 +32,7 @@ function report(text: string): void {
   const words = text.split(/\s+/).filter(Boolean).length;
   const lines = text.split('\n').length;
   console.log(`entry: ${text.length} characters (cap ${CAP}), ${words} words, ${lines} lines`);
-  console.log(`bytes written to ${outPath}: ${Buffer.byteLength(text + '\n', 'utf8')}`);
+  console.log(`bytes written to ${outPath}: ${Buffer.byteLength(text + '\n', 'utf8')} (CRLF normalized: ${raw !== text})`);
 }
 
 function main(): void {
