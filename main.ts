@@ -11,7 +11,7 @@ const sourcePath = path.join(scriptDir, 'entry.txt');
 const outDir = process.env.MAKEFUN_OUTPUT_DIR || '/output';
 const outPath = path.join(outDir, 'entry.txt');
 
-function readEntry(p: string): string {
+function readEntry(p: string): { text: string; normalized: boolean } {
   let raw: string;
   try {
     raw = fs.readFileSync(p, 'utf8');
@@ -25,25 +25,25 @@ function readEntry(p: string): string {
   if (text.length > CAP) {
     throw new Error(`entry is ${text.length} characters, over the cap of ${CAP}`);
   }
-  return text;
+  return { text, normalized: raw !== text };
 }
 
-function report(text: string): void {
+function report(text: string, normalized: boolean): void {
   const words = text.split(/\s+/).filter(Boolean).length;
   const lines = text.split('\n').length;
   console.log(`entry: ${text.length} characters (cap ${CAP}), ${words} words, ${lines} lines`);
-  console.log(`bytes written to ${outPath}: ${Buffer.byteLength(text + '\n', 'utf8')} (CRLF normalized: ${raw !== text})`);
+  console.log(`bytes written to ${outPath}: ${Buffer.byteLength(text + '\n', 'utf8')} (line endings normalized: ${normalized})`);
 }
 
 function main(): void {
-  const text = readEntry(sourcePath);
+  const { text, normalized } = readEntry(sourcePath);
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(outPath, text + '\n', 'utf8');
   const written = fs.readFileSync(outPath, 'utf8').replace(/\n$/, '');
   if (written !== text) {
     throw new Error('read-back mismatch between written and read entry');
   }
-  report(written);
+  report(written, normalized);
 }
 
 main();
